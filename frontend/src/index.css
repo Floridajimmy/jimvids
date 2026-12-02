@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #272b40 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #272b40;
+  border-radius: 4px;
+}
+
+@layer utilities {
+  .glow-red {
+    box-shadow: 0 0 30px rgba(255, 59, 59, 0.25);
+  }
+  .glow-neon {
+    box-shadow: 0 0 30px rgba(34, 211, 238, 0.25);
+  }
+}
+
+input[type='range'] {
+  accent-color: #ff3b3b;
+}

@@ -1,0 +1,23 @@
+Landing page (jimvids.com) verified at http://127.0.0.1:8000/landing/:
+- Hero: logo, gradient headline, subhead, CTA buttons, mascot Jimmy floating with speech bubble
+- Demo: real long.mp4 (16:9) + short_01.mp4 (9:16) with poster, player controls, feature pills
+- How-it-works: 11-stage conveyor (Scout->Export)
+- Features: 6 cards (12s rule, GPU sequencing, rerolls, chapter mode, approval mode, 6 Shorts)
+- Install: PowerShell/Linux snippets + requirements table
+- FAQ: 4 accordion items
+- CTA: waitlist form + Launch Studio buttons
+- Footer: jimvids.com branding
+- Mascot Easter egg: click bottom-left mascot for cycling pro-tips
+All assets self-contained in landing/assets/ (19MB) for independent Vercel/Cloudflare Pages deploy.
+
+Viewport 3 (Features + Install) verified:
+- 6 decision cards visible and legible
+- Install block with Windows PowerShell + Linux snippets
+- Specs table: RTX 3090, ComfyUI, Qwen, ElevenLabs, FFmpeg
+- FAQ accordion items render collapsed with '+' toggle
+
+Viewport 4 (FAQ + CTA + footer) verified:
+- FAQ items legible, first accordion open by default
+- CTA block with mascot badge, Launch/Sign-in buttons, waitlist email form
+- Footer with jimvids.com branding + specs
+- Sticky nav with logo avatar, links, Launch CTA

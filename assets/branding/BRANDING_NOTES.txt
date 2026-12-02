@@ -1,0 +1,19 @@
+JIMVIDS BRANDING ASSETS (generated 2026-11-06)
+Reference photos provided by user:
+- reference_photo.jpg (original portrait)
+- ref_dinner.jpg (formal dinner, patterned shirt)
+- ref_fitness.jpg (fitness photo, muscular athletic build)
+- ref_tux.jpg (tuxedo/bowtie)
+- ref_cowboy.jpg (black cowboy hat, pearl-snap western shirt)
+
+Deliverable brand assets:
+- logo_jimmy.png  : official app icon/logo (cartoon face + neon badge + "JimVids" wordmark, 1920x1920)
+- mascot_athletic.png : primary full-body mascot (muscular athletic build, JV tee, headphones, camera, transparent)
+- mascot_cowboy.png   : western edition mascot (cowboy hat, pearl-snap, cinema shoulder rig, transparent)
+- hero_illustration.png : wide landing-page hero illustration (cartoon studio, RTX GPU, floating timelines, 2560x1440)
+- logo_icon.png   : generic app icon (original, pre-personalized)
+- mascot.png      : generic mascot (original)
+- mascot_jimmy.png: caricature mascot (oversized-head variant)
+
+All transparent PNGs use native alpha (gpt-image-2.5) for compositing onto any background.
+Brand colors: #f43f5e (rose accent), #06b6d4 (cyan neon), #f97316 (orange), #0b0c10 (midnight base).

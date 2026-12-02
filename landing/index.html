@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JimVids — AI Faceless YouTube Video Generator (Local)</title>
+  <link rel="icon" type="image/png" href="/landing/assets/favicon.png" />
+  <link rel="canonical" href="https://jimvids.com/" />
+<meta name="description" content="Turn one topic into a finished faceless YouTube video plus 6 vertical Shorts — running locally on your own machine with native LTX 2.5 (no ComfyUI needed) or ComfyUI, local Qwen, and ElevenLabs." />
+<meta name="keywords" content="faceless YouTube video maker, AI video automation, ComfyUI video generator, LTX 2.5, local AI video, ElevenLabs TTS, YouTube Shorts generator" />
+<meta name="robots" content="index, follow" />
+<meta name="author" content="JimVids" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="JimVids" />
+<meta property="og:url" content="https://jimvids.com/" />
+<meta property="og:title" content="JimVids — AI Faceless YouTube Video Generator (Local)" />
+<meta property="og:description" content="Turn one topic into a finished faceless YouTube long-form video plus 6 vertical Shorts — running entirely on your machine. Zero cloud bills." />
+<meta property="og:image" content="https://jimvids.com/assets/og_image.png" />
+<meta property="og:image:alt" content="JimVids AI video generation studio" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="JimVids — Create faceless YouTube videos and Shorts from a single topic — automatically, locally, on your own GPU." />
+<meta name="twitter:description" content="Turn one topic into a finished faceless YouTube long-form video plus 6 vertical Shorts — running entirely on your machine." />
+<meta name="twitter:image" content="https://jimvids.com/assets/og_image.png" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "JimVids",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Windows 10/11, Linux",
+  "description": "Local web application that automatically researches, scripts, voices, animates, and assembles faceless YouTube long-form videos plus vertical Shorts using ComfyUI, LTX 2.5, local Qwen, and ElevenLabs.",
+  "url": "https://jimvids.com",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "featureList": [
+    "Automatic niche research via YouTube",
+    "AI scriptwriting with chapter support",
+    "ElevenLabs text-to-speech per scene",
+    "LTX 2.5 image-to-video scene animation",
+    "Review gate with single-scene rerolls",
+    "Word-level captions (SRT and ASS)",
+    "6 vertical Shorts per video",
+    "100% local rendering on your own GPU"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does it cost money per render?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Zero. LLM inference and video rendering run on your own GPU. The only external API is ElevenLabs for voice — its free tier gets you through several videos per month, then a few dollars a month if you scale."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I access it from my phone or another computer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Use a free Cloudflare Tunnel so the dashboard appears at a private subdomain like app.jimvids.com behind sign-in. Your RTX 3090 at home does the renders while you queue jobs from anywhere."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "I don't have a GPU yet — can I still try it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "JimVids has a built-in mock/simulation mode that produces real MP4/MP3/SRT assets with zero GPU — test the entire UI flow in 60 seconds."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What comes out at the end?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A packaged export folder and zip: the stitched long video, 6 vertical Shorts, word-timed SRTs, intro title card, clickable YouTube thumbnail, title/description copy, and manifest JSON."
+      }
+    }
+  ]
+}
+</script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Space Grotesk"', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] },
+          colors: {
+            bg: '#0a0b10', panel: '#10131d', panel2: '#161a29',
+            accent: '#f43f5e', 'accent-hot': '#fb7185', neon: '#06b6d4', neon2: '#f97316',
+          },
+          animation: { float: 'float 4s ease-in-out infinite', marquee: 'marquee 28s linear infinite' },
+          keyframes: {
+            float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
+            marquee: { '0%': { transform: 'translateX(0)' }, '100%': { transform: 'translateX(-50%)' } },
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    .glow-red { box-shadow: 0 0 40px -10px rgba(244,63,94,.5); }
+    .glow-neon { box-shadow: 0 0 50px -12px rgba(6,182,212,.4); }
+    .neon-text { text-shadow: 0 0 24px rgba(244,63,94,.55); }
+    .grid-bg { background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,.06) 1px, transparent 0); background-size: 28px 28px; }
+  </style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What hardware do I need to run JimVids?","acceptedAnswer":{"@type":"Answer","text":"An NVIDIA GPU with at least 8 GB VRAM (RTX 3060 or better; 24 GB like an RTX 3090/4090 recommended for chapter-length videos), 16 GB system RAM, and ~60 GB disk for models."}},{"@type":"Question","name":"Does JimVids work offline?","acceptedAnswer":{"@type":"Answer","text":"Yes. Only the ElevenLabs voice step requires internet; everything else (Qwen scripting, ComfyUI video generation, captions, stitching) runs 100% locally on your machine."}},{"@type":"Question","name":"How is JimVids free?","acceptedAnswer":{"@type":"Answer","text":"JimVids is open source software running on your own hardware. Your only cost is ElevenLabs voice credits \u2014 a few cents per video."}},{"@type":"Question","name":"What AI models does it use?","acceptedAnswer":{"@type":"Answer","text":"LTX 2.5 (video generation), FLUX/SDXL (character anchors and title cards), Qwen 2.5 via local OpenAI-compatible endpoints, ElevenLabs (narration), and faster-whisper (captions)."}},{"@type":"Question","name":"Are the videos really mine?","acceptedAnswer":{"@type":"Answer","text":"Everything is generated on your machine and saved directly to your disk. You own all output with zero vendor lock-in."}}]}</script>
+</head>
+<body class="bg-bg text-slate-100 font-sans selection:bg-accent selection:text-white overflow-x-hidden">
+
+<!-- Nav -->
+<header class="sticky top-0 z-40 bg-bg/80 backdrop-blur border-b border-white/5">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="#" class="flex items-center gap-2 group">
+      <img src="/landing/assets/logo_jimmy.png" alt="JimVids" class="w-10 h-10 rounded-xl object-cover ring-2 ring-accent/60 shadow-lg group-hover:scale-105 transition" />
+      <div>
+        <div class="font-extrabold text-lg tracking-tight">Jim<span class="text-accent">Vids</span></div>
+        <p class="text-[10px] text-slate-400 font-mono -mt-1 hidden sm:block">faceless video factory • on your machine</p>
+      </div>
+    </a>
+    <nav class="hidden md:flex items-center gap-6 text-sm text-slate-300 font-medium">
+      <a href="#how" class="hover:text-white transition">How it works</a>
+      <a href="#demo" class="hover:text-white transition">Demo</a>
+      <a href="#features" class="hover:text-white transition">Features</a>
+      <a href="#install" class="hover:text-white transition">Install</a>
+      <a href="#faq" class="hover:text-white transition">FAQ</a>
+    </nav>
+    <div class="flex items-center gap-3">
+      <a href="/" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-xs text-slate-300 hover:text-white hover:border-white/25 transition">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Open Studio
+      </a>
+      <a href="/" class="px-4 py-2 rounded-xl bg-accent hover:bg-accent-hot text-white text-xs font-bold glow-red transition transform active:scale-95 shadow">
+        Launch Studio →
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- Hero -->
+<section class="relative grid-bg overflow-hidden pt-12 pb-24">
+  <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] h-[720px] rounded-full bg-gradient-to-tr from-accent/20 via-neon/15 to-transparent blur-3xl pointer-events-none"></div>
+  <div class="max-w-6xl mx-auto px-4 relative">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-accent/40 bg-accent/10 text-accent text-xs font-mono font-semibold mb-6">
+      <span class="w-1.5 h-1.5 rounded-full bg-accent animate-ping"></span> private build • runs 100% locally on your RTX 3090
+    </div>
+
+    <div class="grid lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-7">
+        <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-[1.04]">
+          One topic in.<br />
+          <span class="bg-gradient-to-r from-accent via-rose-300 to-neon bg-clip-text text-transparent neon-text">Full YouTube video out.</span>
+        </h1>
+        <p class="mt-6 text-lg sm:text-xl text-slate-300 max-w-xl leading-relaxed">
+          JimVids is a local web app that researches, scripts, voices, animates, and assembles faceless YouTube videos — plus <strong class="text-white">6 vertical Shorts</strong> every time. Powered by your existing <strong class="text-neon font-mono">ComfyUI + LTX 2.5</strong> or <strong class="text-neon font-mono">Native LTX 2.5 (no ComfyUI needed)</strong>, local <strong class="text-neon2 font-mono">Qwen</strong>, and ElevenLabs. No cloud bills. No subscriptions.
+        </p>
+
+        <div class="mt-8 flex flex-wrap gap-4 items-center">
+          <a href="/" class="px-6 py-3.5 rounded-xl bg-accent hover:bg-accent-hot text-white font-bold text-sm glow-red shadow-lg transition transform hover:-translate-y-0.5 active:scale-95">
+            Open the Studio on your machine →
+          </a>
+          <a href="#demo" class="px-5 py-3.5 rounded-xl border border-white/10 hover:border-neon/50 text-slate-300 hover:text-white text-sm font-semibold transition">
+            Watch a real render
+          </a>
+        </div>
+
+        <dl class="mt-12 grid grid-cols-3 gap-4 max-w-lg text-center font-mono">
+          <div class="p-3 rounded-xl bg-panel border border-white/5"><dt class="text-xs text-slate-400">price per render</dt><dd class="text-2xl font-black text-emerald-400 mt-1">$0</dd></div>
+          <div class="p-3 rounded-xl bg-panel border border-white/5"><dt class="text-xs text-slate-400">clip rule</dt><dd class="text-2xl font-black text-neon mt-1">≤12s</dd></div>
+          <div class="p-3 rounded-xl bg-panel border border-white/5"><dt class="text-xs text-slate-400">video lengths</dt><dd class="text-2xl font-black text-accent mt-1">15s–20m</dd></div>
+        </dl>
+      </div>
+
+      <!-- Mascot hero block -->
+      <div class="lg:col-span-5 relative flex justify-center">
+        <div class="relative w-full max-w-sm">
+          <img src="/landing/assets/hero_illustration.png" alt="Jimmy's studio" class="w-full rounded-2xl border border-white/10 shadow-2xl opacity-40 blur-[1px]" />
+          <img src="/landing/assets/mascot_athletic.png" alt="Jimmy the mascot" class="absolute inset-0 w-full h-full object-contain drop-shadow-2xl animate-float" />
+          <div class="absolute -top-4 -right-2 sm:right-0 bg-panel border border-neon/50 rounded-2xl p-3 shadow-xl max-w-[200px] text-xs font-mono text-neon glow-neon">
+            <span class="text-white font-bold block mb-0.5">Hey, I'm Jimmy.</span>
+            Render videos overnight on your 3090 — free forever.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Demo section -->
+<section id="demo" class="py-20 border-t border-white/5">
+  <div class="max-w-6xl mx-auto px-4">
+    <div class="text-center max-w-2xl mx-auto mb-10">
+      <div class="text-xs font-mono uppercase tracking-widest text-accent font-semibold">real output</div>
+      <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">What JimVids actually makes</h2>
+      <p class="text-slate-400 text-sm mt-2">No cherry-picked mocks — this is an actual test render from the pipeline's scene-review demo: intro title card, ducked background music, word-timed captions, stitched from approved scenes only.</p>
+    </div>
+
+    <div class="grid md:grid-cols-12 gap-6 items-start">
+      <!-- Long form video -->
+      <div class="md:col-span-8 rounded-2xl overflow-hidden bg-panel border border-white/5 shadow-2xl p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-3 font-mono">
+          <span>long.mp4 • 16:9 • with burned captions</span>
+          <span class="text-emerald-400">rendered by JimVids</span>
+        </div>
+        <video controls poster="/landing/assets/thumbnail.png" class="w-full rounded-xl aspect-video bg-black" preload="metadata">
+          <source src="/landing/assets/long.mp4" type="video/mp4" />
+        </video>
+        <div class="mt-4 flex flex-wrap gap-4 text-xs font-mono text-slate-400">
+          <span>title card animated in first 5s</span>
+          <span>word-level SRT captions</span>
+          <span>ducked ambient music track</span>
+        </div>
+      </div>
+
+      <!-- Short preview -->
+      <div class="md:col-span-4 rounded-2xl overflow-hidden bg-panel border border-white/5 shadow-2xl p-4 flex flex-col items-center">
+        <div class="w-full flex items-center justify-between text-xs text-slate-400 mb-3 font-mono">
+          <span>1 of 6 Shorts</span>
+          <span class="text-neon">9:16 vertical</span>
+        </div>
+        <video controls class="rounded-xl w-52 aspect-[9/16] bg-black shadow-lg" preload="metadata">
+          <source src="/landing/assets/short_01.mp4" type="video/mp4" />
+        </video>
+        <p class="mt-3 text-xs text-slate-400 text-center font-mono">Qwen picks the 6 best standalone hooks — frame-blurred backdrop, hook captions, ready to post.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section id="how" class="py-20 border-t border-white/5 bg-panel/30">
+  <div class="max-w-6xl mx-auto px-4">
+    <div class="text-center max-w-2xl mx-auto mb-14">
+      <div class="text-xs font-mono uppercase tracking-widest text-neon font-semibold">11 stages, zero babysitting</div>
+      <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">How one topic becomes a full package</h2>
+      <p class="text-slate-400 text-sm mt-2">Every stage snapshots its state — crash, reboot, or OOM? Resume with one click right where you left off.</p>
+    </div>
+
+    <!-- conveyor pills -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 font-mono text-xs text-center">
+      <div class="p-3 rounded-xl bg-panel border border-white/5 hover:border-accent/40 transition"><div class="text-accent font-bold text-sm">01</div><div class="font-bold text-white mt-1">Scout</div><div class="text-[11px] text-slate-400">niche research</div></div>
+      <div class="p-3 rounded-xl bg-panel border border-white/5 hover:border-accent/40 transition"><div class="text-accent font-bold text-sm">02</div><div class="font-bold text-white mt-1">Script</div><div class="text-[11px] text-slate-400">Qwen writes & sources</div></div>
+      <div class="p-3 rounded-xl bg-panel border border-white/5 hover:border-accent/40 transition"><div class="text-accent font-bold text-sm">03</div><div class="font-bold text-white mt-1">Voice</div><div class="text-[11px] text-slate-400">ElevenLabs per scene</div></div>
+      <div class="p-3 rounded-xl bg-panel border border-white/5 hover:border-accent/40 transition"><div class="text-accent font-bold text-sm">04</div><div class="font-bold text-white mt-1">Character</div><div class="text-[11px] text-slate-400">anchor for consistency</div></div>
+      <div class="p-3 rounded-xl bg-panel border border-white/5 hover:border-accent/40 transition"><div class="text-accent font-bold text-sm">05</div><div class="font-bold text-white mt-1">Visuals</div><div class="text-[11px] text-slate-400">LTX 2.5 I2V clips</div></div>
+      <div class="p-3 rounded-xl bg-panel border border-white/5 hover:border-accent/40 transition"><div class="text-accent font-bold text-sm">06</div><div class="font-bold text-white mt-1">Review</div><div class="text-[11px] text-slate-400">reroll any off clip</div></div>
+      <div class="p-3 rounded-xl bg-panel border border-white/5 hover:border-neon/40 transition"><div class="text-neon font-bold text-sm">07</div><div class="font-bold text-white mt-1">Title</div><div class="text-[11px] text-slate-400">intro card + thumbnail</div></div>
+      <div class="p-3 rounded-xl bg-panel border border-white/5 hover:border-neon/40 transition"><div class="text-neon font-bold text-sm">08</div><div class="font-bold text-white mt-1">Captions</div><div class="text-[11px] text-slate-400">word-timed SRT/ASS</div></div>
+      <div class="p-3 rounded-xl bg-panel border border-white/5 hover:border-neon/40 transition"><div class="text-neon font-bold text-sm">09</div><div class="font-bold text-white mt-1">Stitch</div><div class="text-[11px] text-slate-400">music + ducking</div></div>
+      <div class="p-3 rounded-xl bg-panel border border-white/5 hover:border-neon/40 transition"><div class="text-neon font-bold text-sm">10</div><div class="font-bold text-white mt-1">Shorts</div><div class="text-[11px] text-slate-400">6 vertical hooks</div></div>
+      <div class="p-3 rounded-xl bg-panel border border-emerald-500/30 col-span-2 sm:col-span-3 md:col-span-2 hover:border-emerald-400 transition"><div class="text-emerald-400 font-bold text-sm">11</div><div class="font-bold text-white mt-1">Export</div><div class="text-[11px] text-slate-400">long MP4 • 6 Shorts • SRTs • thumb • copy • zip</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" class="py-20 border-t border-white/5">
+  <div class="max-w-6xl mx-auto px-4">
+    <div class="text-center max-w-2xl mx-auto mb-14">
+      <div class="text-xs font-mono uppercase tracking-widest text-accent font-semibold">built with intent</div>
+      <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">The decisions that make it actually work</h2>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="p-6 rounded-2xl bg-panel border border-white/5 hover:border-white/10 transition">
+        <div class="text-xs font-mono text-accent font-bold">01 / CONSTRAINT</div>
+        <h3 class="font-bold text-lg mt-2">The 12-second clip rule</h3>
+        <p class="text-sm text-slate-400 mt-2">Scripts are constrained to ~8–11s scenes. Any narration over 12s auto-splits into consecutive visuals. No boring talking slides.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-panel border border-white/5 hover:border-white/10 transition">
+        <div class="text-xs font-mono text-neon font-bold">02 / GPU SAFETY</div>
+        <h3 class="font-bold text-lg mt-2">Strict GPU sequencing</h3>
+        <p class="text-sm text-slate-400 mt-2">Qwen LLM calls and video renders share a mutex so they never collide. ComfyUI models are unloaded between every render. Real 24GB discipline.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-panel border border-white/5 hover:border-white/10 transition">
+        <div class="text-xs font-mono text-emerald-400 font-bold">03 / CONTROL</div>
+        <h3 class="font-bold text-lg mt-2">Single-scene rerolls</h3>
+        <p class="text-sm text-slate-400 mt-2">Don't like clip #7? Reroll only clip #7 with optional prompt tweaks. Approved scenes stay untouched, downstream stitch re-runs cleanly.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-panel border border-white/5 hover:border-white/10 transition">
+        <div class="text-xs font-mono text-neon2 font-bold">04 / LENGTH</div>
+        <h3 class="font-bold text-lg mt-2">15s Shorts → 20m chapters</h3>
+        <p class="text-sm text-slate-400 mt-2">Pick your timeframe before generating. Videos 8m+ switch to chapter mode: AI writes an outline first, then each chapter with continuity context.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-panel border border-white/5 hover:border-white/10 transition">
+        <div class="text-xs font-mono text-accent font-bold">05 / APPROVAL</div>
+        <h3 class="font-bold text-lg mt-2">Wait-and-approve or hands-off</h3>
+        <p class="text-sm text-slate-400 mt-2">Default: pipeline pauses after clips render so you approve scenes. Or tick auto-approve and wake up to a finished video.</p>
+      </div>
+      <div class="p-6 rounded-2xl bg-panel border border-white/5 hover:border-white/10 transition">
+        <div class="text-xs font-mono text-neon font-bold">06 / DISTRIBUTION</div>
+        <h3 class="font-bold text-lg mt-2">6 vertical Shorts per video</h3>
+        <p class="text-sm text-slate-400 mt-2">Not random crops — Qwen picks the 6 best standalone hooks with captions and blurred-backdrop framing. Double the reach per topic.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Install -->
+<section id="install" class="py-20 border-t border-white/5 bg-panel/30">
+  <div class="max-w-4xl mx-auto px-4 text-center">
+    <div class="text-xs font-mono uppercase tracking-widest text-emerald-400 font-semibold">get started</div>
+    <h2 class="text-3xl sm:text-4xl font-extrabold mt-1">Install in 3 minutes</h2>
+    <p class="text-slate-400 text-sm mt-2">Windows or Linux. No Docker. No cloud account except ElevenLabs.</p>
+
+    <div class="mt-8 text-left rounded-2xl bg-bg border border-white/10 p-5 font-mono text-xs overflow-x-auto shadow-2xl">
+      <div class="text-slate-500 mb-2"># Windows (PowerShell)</div>
+      <div class="text-slate-400 mb-1"># 1. Download the release zip from this page and extract it:</div>
+      <div class="text-slate-200">Expand-Archive jimvids_v0.3.0.zip D:\Manus\jimvids\jimvids</div>
+      <div class="text-slate-400 mb-1 mt-2"># 2. Run the one-time installer:</div>
+      <div class="text-slate-200">powershell -ExecutionPolicy Bypass -File D:\Manus\jimvids\jimvids\scripts\install.ps1</div>
+      <div class="text-slate-400 mb-1 mt-2"># 3. Start JimVids:</div>
+      <div class="text-slate-200">powershell -ExecutionPolicy Bypass -File D:\Manus\jimvids\jimvids\scripts\run.ps1</div>
+      <div class="text-slate-500 mt-3 mb-2"># Linux: ./scripts/install.sh && ./scripts/run.sh</div>
+      <div class="text-slate-500 mt-1"># Open http://127.0.0.1:8000 in your browser</div>
+    </div>
+
+    <div class="mt-8 flex flex-wrap gap-4 justify-center">
+      <a href="/" class="px-6 py-3 rounded-xl bg-accent hover:bg-accent-hot text-white font-bold text-xs glow-red transition shadow">
+        Open Studio now →
+      </a>
+      <a href="#faq" class="px-5 py-3 rounded-xl border border-white/10 hover:border-white/30 text-xs font-mono text-slate-300 hover:text-white transition">
+        FAQ & answers below
+      </a>
+    </div>
+
+    <!-- Requirements table -->
+    <div class="mt-14 overflow-x-auto">
+      <table class="w-full text-xs font-mono text-left max-w-2xl mx-auto">
+        <thead><tr class="text-slate-500 border-b border-white/5"><th class="py-2">Component</th><th>Requirement</th><th>Notes</th></tr></thead>
+        <tbody class="text-slate-300">
+          <tr class="border-b border-white/5"><td class="py-2 font-bold text-white">GPU</td><td>RTX 3090 (24GB) or similar</td><td class="text-slate-400">Ampere+ recommended</td></tr>
+          <tr class="border-b border-white/5"><td class="py-2 font-bold text-white">ComfyUI</td><td>0.2+ with LTX 2.5</td><td class="text-slate-400">uses your existing setup</td></tr>
+          <tr class="border-b border-white/5"><td class="py-2 font-bold text-white">Local LLM</td><td>Qwen 2.5 (Ollama/LM Studio/vLLM)</td><td class="text-slate-400">OpenAI-compatible server</td></tr>
+          <tr class="border-b border-white/5"><td class="py-2 font-bold text-white">TTS</td><td>ElevenLabs API key</td><td class="text-slate-400">free tier works</td></tr>
+          <tr><td class="py-2 font-bold text-white">FFmpeg</td><td>6.x on PATH</td><td class="text-slate-400">winget / apt</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="py-20 border-t border-white/5">
+  <div class="max-w-3xl mx-auto px-4">
+    <div class="text-center mb-12">
+      <div class="text-xs font-mono uppercase tracking-widest text-accent font-semibold">answers</div>
+      <h2 class="text-3xl font-extrabold mt-1">Frequently asked</h2>
+    </div>
+    <div class="space-y-4 text-sm">
+      <details class="p-5 rounded-xl bg-panel border border-white/5 group" open>
+        <summary class="font-bold cursor-pointer text-white flex justify-between items-center">Does it cost money per render?<span class="text-accent font-mono text-xs group-open:rotate-45 transition transform">+</span></summary>
+        <p class="text-slate-400 mt-3 text-xs leading-relaxed font-mono">Zero. LLM inference and video rendering run on your own GPU. The only external API is ElevenLabs for voice — its free tier gets you through several videos per month, then a few dollars a month if you scale.</p>
+      </details>
+      <details class="p-5 rounded-xl bg-panel border border-white/5 group">
+        <summary class="font-bold cursor-pointer text-white flex justify-between items-center">Can I access it from my phone or another computer?<span class="text-accent font-mono text-xs group-open:rotate-45 transition transform">+</span></summary>
+        <p class="text-slate-400 mt-3 text-xs leading-relaxed font-mono">Yes. Use a free Cloudflare Tunnel so the dashboard appears at a private subdomain like app.jimvids.com behind sign-in. Your RTX 3090 at home does the renders while you queue jobs from anywhere.</p>
+      </details>
+      <details class="p-5 rounded-xl bg-panel border border-white/5 group">
+        <summary class="font-bold cursor-pointer text-white flex justify-between items-center">I don't have a GPU yet — can I still try it?<span class="text-accent font-mono text-xs group-open:rotate-45 transition transform">+</span></summary>
+        <p class="text-slate-400 mt-3 text-xs leading-relaxed font-mono">JimVids has a built-in mock/simulation mode (python run.py --mock) that produces real MP4/MP3/SRT assets with zero GPU — test the entire UI flow in 60 seconds.</p>
+      </details>
+      <details class="p-5 rounded-xl bg-panel border border-white/5 group">
+        <summary class="font-bold cursor-pointer text-white flex justify-between items-center">What comes out at the end?<span class="text-accent font-mono text-xs group-open:rotate-45 transition transform">+</span></summary>
+        <p class="text-slate-400 mt-3 text-xs leading-relaxed font-mono">A packaged export folder + zip: the stitched long video, 6 vertical Shorts, word-timed SRTs, intro title card, clickable YouTube thumbnail, title/description copy, and manifest JSON.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- Email / CTA -->
+<section class="py-20 border-t border-white/5 bg-panel/40 relative">
+  <div class="max-w-2xl mx-auto px-4 text-center">
+    <img src="/landing/assets/logo_jimmy.png" alt="JimVids" class="w-16 h-16 rounded-2xl mx-auto mb-4 object-cover ring-2 ring-accent/60 shadow-xl" />
+    <h2 class="text-3xl font-extrabold">Your private faceless video factory is ready</h2>
+    <p class="text-slate-400 text-sm mt-2">Download once, render forever. Built for creators who prefer to own their tools.</p>
+    <div class="mt-6 flex flex-wrap gap-3 justify-center">
+      <a href="/" class="px-7 py-3 rounded-xl bg-accent hover:bg-accent-hot text-white font-bold text-sm glow-red transition shadow transform hover:-translate-y-0.5">
+        Launch Studio →
+      </a>
+      <a href="/" class="px-5 py-3 rounded-xl border border-white/10 hover:border-white/30 text-xs font-mono text-slate-300 hover:text-white transition flex items-center">
+        Sign in
+      </a>
+    </div>
+    <form class="mt-10 max-w-md mx-auto flex gap-2" onsubmit="event.preventDefault(); this.querySelector('button').textContent='✓ saved';">
+      <input type="email" required placeholder="your email for release updates" class="flex-1 px-4 py-2.5 rounded-xl bg-bg border border-white/10 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-neon" />
+      <button class="px-4 py-2.5 rounded-xl bg-neon/20 hover:bg-neon/30 text-neon text-xs font-mono font-bold border border-neon/50 transition">Notify me</button>
+    </form>
+    <p class="text-[11px] text-slate-500 font-mono mt-2">no spam • unsubscribe anytime</p>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="border-t border-white/5 py-8 text-xs font-mono text-slate-500">
+  <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+    <div class="flex items-center gap-2">
+      <img src="/landing/assets/logo_jimmy.png" alt="decorative visual" class="w-6 h-6 rounded-md object-cover" />
+      <span class="text-slate-300 font-bold font-sans">jimvids.com</span>
+      <span>•</span>
+      <span>local faceless-video factory</span>
+    </div>
+    <div>RTX 3090 • ComfyUI + LTX 2.5 • Qwen • ElevenLabs</div>
+  </div>
+</footer>
+
+<!-- Fun floating mascot sticker (click-to-talk Easter egg) -->
+<button id="mascotBtn" class="fixed bottom-5 left-5 z-30 group" title="Say hi to Jimmy">
+  <img src="/landing/assets/mascot_athletic.png" alt="decorative visual" class="w-20 h-20 drop-shadow-2xl group-hover:scale-110 transition transform animate-float" />
+</button>
+<div id="bubble" class="fixed bottom-24 left-6 z-30 hidden bg-panel border border-neon/50 rounded-2xl p-3 shadow-xl max-w-[210px] text-xs font-mono text-neon glow-neon">
+  <span class="text-white font-bold block mb-0.5">Jimmy says:</span>
+  <span id="bubbleText">Pick a topic, hit Generate, go make coffee.</span>
+</div>
+<script>
+  const tips = [
+    'Pro tip: chapter mode kicks in at 8 minutes.',
+    'Reroll only the off clips — approved ones are safe.',
+    'Overnight renders: tick auto-approve and sleep.',
+    'The 12-second rule keeps videos punchy.',
+    '6 Shorts every time — double your reach.',
+  ];
+  let i = 0;
+  const b = document.getElementById('bubble');
+  const t = document.getElementById('bubbleText');
+  document.getElementById('mascotBtn').addEventListener('click', () => {
+    t.textContent = tips[i++ % tips.length];
+    b.classList.remove('hidden');
+    clearTimeout(b._t);
+    b._t = setTimeout(() => b.classList.add('hidden'), 4200);
+  });
+</script>
+</body>
+</html>

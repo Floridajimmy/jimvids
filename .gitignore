@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.env
+jimvids_config.json
+jimvids.db
+jimvids.db-wal
+jimvids.db-shm
+jobs/
+frontend/node_modules/
+frontend/dist/
+.venv/
+.pytest_cache/
+#assets/music tracks kept in git
+#extra presets kept in git
+config.json
+auth_credentials.json
+.session_secret
+assets/branding/ref_*
+assets/branding/reference_photo.*

@@ -1,0 +1,13 @@
+{
+  "3": {"class_type": "LTXVConditioning", "inputs": {"model": ["4", 0], "conditioning": ["6", 0], "frame_rate": "__FRAME_RATE__", "motion_bucket_id": "__MOTION_BUCKET__"}},
+  "4": {"class_type": "LTXVLoader", "inputs": {"model_name": "ltx-video-2b-v0.9.safetensors"}},
+  "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "__PROMPT__", "clip": ["4", 1]}},
+  "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "__NEGATIVE__", "clip": ["4", 1]}},
+  "8": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}},
+  "9": {"class_type": "LTXVScheduler", "inputs": {"model": ["4", 0], "steps": "__STEPS__", "max_shift": 2.05, "base_shift": 0.95, "stretch": true, "terminal": 0.1}},
+  "10": {"class_type": "SamplerCustom", "inputs": {"model": ["4", 0], "positive": ["3", 0], "negative": ["7", 0], "sampler": ["8", 0], "sigmas": ["9", 0], "latent_image": ["15", 0]}},
+  "11": {"class_type": "VAEDecode", "inputs": {"samples": ["10", 0], "vae": ["4", 2]}},
+  "12": {"class_type": "VHS_VideoCombine", "inputs": {"images": ["11", 0], "frame_rate": "__FRAME_RATE__", "loop_count": 0, "filename_prefix": "__FILENAME_PREFIX__", "format": "video/h264-mp4", "pingpong": false, "save_output": true}},
+  "14": {"class_type": "LoadImage", "inputs": {"image": "__IMAGE__"}},
+  "15": {"class_type": "LTXVEncode", "inputs": {"image": ["14", 0], "vae": ["4", 2], "width": "__WIDTH__", "height": "__HEIGHT__", "length": "__LENGTH__", "batch_size": 1}}
+}

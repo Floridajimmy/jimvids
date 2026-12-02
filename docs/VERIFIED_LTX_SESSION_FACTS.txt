@@ -1,0 +1,31 @@
+VERIFIED FACTS FROM THIS SESSION (2026-11-06, DESKTOP-K9A8QAQ RTX 3090)
+====================================================================
+1. LTX version verified on this machine is LTX 2.5 (official: 2.5.0), NOT 2.3.
+   Phase1 audit PASSED all 5 components at D:\AiVidHub-LTX25-verify\LTX-2\models\ltx-2.5:
+     - transformer: ltx-2.5-22b-distilled-transformer-bf16.safetensors (42 GB)
+     - text encoder: gemma4-12b-with-proj-ltx-2.5-bf16.safetensors (26.2 GB) [Gemma 4!]
+     - video VAE conv + audio VAE + ltx-2.5-latent-spatial-upscaler-x2 (71 GB total)
+   Python 3.12.14, torch 2.13.0+cu132, CUDA 13.2 in LTX-2\.venv.
+2. Verified inference command:
+   python -u -X faulthandler -m ltx_pipelines.distilled \
+     --transformer-path ... --text-encoder-path ... --video-vae-path ... \
+     --audio-vae-path ... --spatial-upsampler-path ... \
+     --num-frames 145 --frame-rate 24 --prompt "..." --output-path ...
+3. Existing rendered proof video:
+   D:\AiVidHub-LTX25-verify\LTX-2\outputs\raw-local-proof\ltx25_raw_proof_1788765638.mp4 (2.2 MB, verified 2026-09-16)
+4. Measured speed on this 3090 (fresh run):
+   212.51 s per step × 8 steps ≈ 28.3 minutes per 6-second clip at 768x512.
+   114 clips (20-min video) ≈ 54 hours at full res; ~25h preview; ~1h slideshow.
+5. Critical verified quality rules (prevent rainbow static corruption):
+   CFG = 1.0 (hard enforce), sampler = euler, scheduler = normal.
+   Steps: ~8 for distilled LTX 2.5 (20-40 for dev variants).
+6. Required CLI args learned: num_frames must be passed explicitly (145 = 6 s @ 24 fps).
+7. Ollama qwen3.8:27b-64k verified; unload via /api/generate keep_alive:0 frees ~16 GB.
+8. GPU was 571 MiB used after killing ComfyUI + unloading Qwen (23.7 GB free).
+9. Vercel project aividhub2-1 already exists under team_CIwoLUsIrmQ1fIULIgxt1CNK.
+10. jimvids.com resolves to 15.197.148.33 / 3.33.130.190 (parked).
+11. Landing media CDN URLs (all uploaded): favicon VahoGDVuucpMXcTO, logo MkhNhhrGReFxbpSl,
+    mascot_athletic xyeTCLIZdxQzSFGC, mascot_cowboy FFQsMHkgUwaxDIWW,
+    hero mFtSZIEdlsVVUkDI, thumbnail nbbwAHIlnunbmHLL, long jlEdDlBhhBPsvSJp,
+    short_01 NVIQapHHHBpJBSaP, og_image NvvVSWrMnMmhWspE.
+12. Kohya_ss at D:\OpenClaw-Video\kohya_ss, FaceFusion runtime at AiVidHub-LTX25-verify\FaceFusion\runtime.
