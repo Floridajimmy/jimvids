@@ -185,6 +185,17 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
                   />
                   Turbo mode — 8-step LoRA, about 2.5x faster (needs the minimax_h3_fl2v_turbo_8step LoRA)
                 </label>
+                <div>
+                  <label className="text-inkmuted">H3 clip soundtrack</label>
+                  <select
+                    value={cfg.h3_audio || 'muted'}
+                    onChange={(e) => set('h3_audio', e.target.value)}
+                    className="w-full mt-1 bg-panel2 border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-xs"
+                  >
+                    <option value="muted">muted — narration only (identical to the LTX pipeline)</option>
+                    <option value="ambience">ambience — mix clip sound under narration at -12 dB</option>
+                  </select>
+                </div>
                 <p className="text-[11px] text-inkmuted leading-relaxed">
                   8 GB VRAM: works with the w6a8 / fp8_scaled weights plus system-RAM offload (slower).
                   12-16 GB: int8_convrot build. 24 GB+: headroom for turbo mode and bigger resolutions.

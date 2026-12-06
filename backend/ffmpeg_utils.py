@@ -57,12 +57,26 @@ def ffmpeg_available() -> tuple[bool, str]:
         return False, str(exc)
 
 
-def merge_scene_av(video_path: Path, audio_path: Path, out_path: Path) -> Path:
-    """Combine scene video + narration; video is looped to match audio exactly."""
+def merge_scene_av(
+    video_path: Path,
+    audio_path: Path,
+    out_path: Path,
+    ambience: bool = False,
+    ambience_gain: float = 0.25,
+) -> Path:
+    """Combine scene video + narration; video is looped to match audio exactly.
+
+    ambience=True keeps the clip's own soundtrack (MiniMax H3 renders native
+    stereo audio) mixed under the narration at `ambience_gain` — 0.25 is -12 dB,
+    so voice stays clearly dominant. Silent clips (LTX 2.5) and ambience=False
+    both fall back to narration-only, so the pipeline behaves identically for
+    every engine unless ambience is switched on.
+    """
     v_dur = max(get_media_duration(video_path), 0.1)
     a_dur = max(get_media_duration(audio_path), 0.1)
     loops = int(max(1, round(a_dur / v_dur + 0.5)))
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    keep_ambience = ambience and has_audio_stream(video_path)
     cmd = [
         "ffmpeg",
         "-y",
@@ -83,14 +97,21 @@ def merge_scene_av(video_path: Path, audio_path: Path, out_path: Path) -> Path:
         "-b:a",
         "160k",
         "-shortest",
-        "-map",
-        "0:v:0",
-        "-map",
-        "1:a:0",
         "-movflags",
         "+faststart",
-        str(out_path),
     ]
+    if keep_ambience:
+        # [0:a] is the (looped) clip soundtrack, [1:a] the narration.
+        # amix with normalize=0 sums instead of averaging, so narration keeps
+        # its level and only the pre-attenuated ambience sits underneath.
+        fc = (
+            f"[0:a]volume={ambience_gain},aresample=44100,asetpts=PTS-STARTPTS[amb];"
+            "[1:a][amb]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]"
+        )
+        cmd += ["-filter_complex", fc, "-map", "0:v:0", "-map", "[aout]"]
+    else:
+        cmd += ["-map", "0:v:0", "-map", "1:a:0"]
+    cmd += [str(out_path)]
     _run(cmd, timeout=300)
     return out_path
 

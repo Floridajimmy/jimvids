@@ -150,6 +150,15 @@ Settings → **Render Engine** chooses how scene clips are generated:
 4. Optional: enable **Turbo mode** and add the 8-step LoRA
    `models/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors` (~2.5× faster).
 
+**H3 clip soundtrack.** H3 renders native stereo audio into every clip, so Settings offers a policy:
+`muted` (default — narration only, byte-for-byte the same pipeline as LTX) or `ambience` — keeps the
+clip's sound mixed under your narration at −12 dB for wind, room tone and footsteps. LTX clips are
+silent, so the two engines behave identically unless you switch this on.
+
+**Preflight knows your card.** The engine check compares the selected engine against detected VRAM:
+it warns when native LTX 2.5 is selected on a card under 20 GB and points at MiniMax H3, blocks H3
+below 8 GB, and reports which VRAM tier you're in (floor / comfortable / full quality) when it fits.
+
 **VRAM tiers (honest numbers).** ComfyUI's H3 support prunes the model to ~42.5 GB (from 123.6 GB) with
 int8 convolution quantization and dynamic VRAM offloading, so **8 GB cards do run it** — using the
 `…w6a8` (16 GB) or `…fp8_scaled` (21 GB) weights with offload to system RAM, at lower speed.

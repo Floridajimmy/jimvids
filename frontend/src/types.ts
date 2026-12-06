@@ -272,6 +272,7 @@ export interface ConfigData {
   h3_turbo?: boolean
   h3_lora?: string
   h3_steps?: number
+  h3_audio?: string
   minimax_seconds_per_clip?: number
   llm_api_base: string
   llm_api_key?: string

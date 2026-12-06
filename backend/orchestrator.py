@@ -447,7 +447,10 @@ class Orchestrator:
             raw_vid = await s05_visuals.render_scene_video(job, sc, ctx, preset)
             if sc.audio_path and Path(sc.audio_path).exists():
                 synced = ctx.video_dir / f"scene_{sc.id:03d}_synced.mp4"
-                merge_scene_av(raw_vid, Path(sc.audio_path), synced)
+                merge_scene_av(
+                    raw_vid, Path(sc.audio_path), synced,
+                    ambience=(ctx.cfg.get("h3_audio", "muted") == "ambience"),
+                )
                 sc.video_path = str(synced)
             else:
                 sc.video_path = str(raw_vid)

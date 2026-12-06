@@ -61,6 +61,10 @@ DEFAULT_CONFIG: dict = {
     "h3_turbo": False,                      # 8-step turbo LoRA = much faster
     "h3_lora": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",  # models/loras/
     "h3_steps": 20,                         # sampling steps without the turbo LoRA
+    # What to do with the soundtrack H3 renders into each clip:
+    #   "muted"   — drop it (narration only; matches the LTX pipeline exactly)
+    #   "ambience" — mix it under narration at -12 dB (wind, room tone, footsteps)
+    "h3_audio": "muted",
     # ETA estimate per clip for the H3 engine (seconds) — refined from real renders
     "minimax_seconds_per_clip": 300.0,
     "native_ltx_python": os.getenv(

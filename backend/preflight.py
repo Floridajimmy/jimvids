@@ -115,6 +115,46 @@ async def run_preflight() -> dict[str, Any]:
                 "hint": "Start ComfyUI to render with MiniMax H3.",
             })
 
+    # 2c. Does the selected engine fit the GPU in this machine?
+    st = get_gpu_status()
+    total = float(st.vram_total_gb or 0) if st.available else 0.0
+    if engine == "native_ltx" and 0 < total < 20:
+        checks.append({
+            "id": "engine_vram",
+            "name": "Engine matches this GPU",
+            "ok": False,
+            "status": "warn",
+            "message": f"Native LTX 2.5 is calibrated for 24 GB; this GPU reports {total:g} GB.",
+            "hint": "MiniMax H3 runs from 8 GB (quantized + offload): Settings → Render Engine → MiniMax H3.",
+        })
+    elif engine == "minimax_h3" and 0 < total < 8:
+        checks.append({
+            "id": "engine_vram",
+            "name": "Engine matches this GPU",
+            "ok": False,
+            "status": "error",
+            "message": f"MiniMax H3 needs at least 8 GB VRAM; this GPU reports {total:g} GB.",
+            "hint": "Use the slideshow style, mock mode, or render on RunPod instead.",
+        })
+    elif engine == "minimax_h3" and 8 <= total < 16:
+        checks.append({
+            "id": "engine_vram",
+            "name": "Engine matches this GPU",
+            "ok": True,
+            "status": "ok",
+            "message": f"{total:g} GB detected — H3 runs with quantized weights plus RAM offload (slower clips).",
+            "hint": "12–16 GB is the comfortable tier; 24 GB+ adds turbo-LoRA headroom.",
+        })
+    elif engine == "minimax_h3" and total >= 24:
+        checks.append({
+            "id": "engine_vram",
+            "name": "Engine matches this GPU",
+            "ok": True,
+            "status": "ok",
+            "message": f"{total:g} GB detected — full headroom for MiniMax H3 (turbo LoRA and larger canvases fit too).",
+            "hint": "Native LTX 2.5 remains available as the measured/calibrated path if you prefer it.",
+        })
+
     # 3. Local Qwen LLM
     llm = LLMClient()
     lok, lmsg = await llm.is_reachable()
