@@ -407,7 +407,7 @@ async def create_concert(
     sample: bool = Form(False),
 ):
     _require_authed(request)
-    mdir = ASSETS_DIR / "music"
+    mdir = Path(load_config()["music_dir"])
     mdir.mkdir(parents=True, exist_ok=True)
     dst = mdir / (song.filename or "song.mp3")
     dst.write_bytes(await song.read())

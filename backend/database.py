@@ -27,6 +27,25 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _presets_dir() -> Path:
+    """Directory holding preset JSON files on disk.
+
+    Honors cfg["presets_dir"] (falling back to the shipped assets folder) so
+    callers — and tests — can redirect preset writes instead of mutating the
+    repository's own files.
+    """
+    raw = None
+    try:
+        from backend import config as _config
+
+        raw = _config.load_config().get("presets_dir")
+    except Exception:
+        raw = None
+    d = Path(raw) if raw else (BASE_DIR / "assets" / "presets")
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def init_db() -> None:
     with _conn() as conn:
         conn.executescript(
@@ -151,8 +170,7 @@ def _seed_default_presets() -> None:
                 """,
                 (p.id, p.name, p.model_dump_json(), _now()),
             )
-            pdir = BASE_DIR / "assets" / "presets"
-            pdir.mkdir(parents=True, exist_ok=True)
+            pdir = _presets_dir()
             f = pdir / f"{p.id}.json"
             if not f.exists():
                 f.write_text(p.model_dump_json(), encoding="utf-8")
@@ -279,8 +297,7 @@ def save_preset(preset: StylePreset) -> None:
             """,
             (preset.id, preset.name, raw, _now()),
         )
-    pdir = BASE_DIR / "assets" / "presets"
-    pdir.mkdir(parents=True, exist_ok=True)
+    pdir = _presets_dir()
     (pdir / f"{preset.id}.json").write_text(raw, encoding="utf-8")
 
 
@@ -289,7 +306,7 @@ def load_preset(preset_id: str) -> StylePreset | None:
         row = conn.execute("SELECT data FROM presets WHERE id=?", (preset_id,)).fetchone()
     if row:
         return StylePreset.model_validate_json(row["data"])
-    disk = BASE_DIR / "assets" / "presets" / f"{preset_id}.json"
+    disk = _presets_dir() / f"{preset_id}.json"
     if disk.exists():
         return StylePreset.model_validate_json(disk.read_text(encoding="utf-8"))
     return None
@@ -297,7 +314,7 @@ def load_preset(preset_id: str) -> StylePreset | None:
 
 def list_presets() -> list[StylePreset]:
     by_id: dict[str, StylePreset] = {}
-    disk_dir = BASE_DIR / "assets" / "presets"
+    disk_dir = _presets_dir()
     if disk_dir.exists():
         for f in disk_dir.glob("*.json"):
             try:
@@ -316,7 +333,7 @@ def list_presets() -> list[StylePreset]:
 def delete_preset(preset_id: str) -> None:
     with _conn() as conn:
         conn.execute("DELETE FROM presets WHERE id=?", (preset_id,))
-    disk = BASE_DIR / "assets" / "presets" / f"{preset_id}.json"
+    disk = _presets_dir() / f"{preset_id}.json"
     disk.unlink(missing_ok=True)
 
 
@@ -378,4 +395,3 @@ def delete_character(cid: str) -> bool:
     disk.unlink(missing_ok=True)
 
 get_character = load_character  # alias
-

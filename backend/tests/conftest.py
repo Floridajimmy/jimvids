@@ -23,6 +23,15 @@ def isolated_db(monkeypatch, tmp_path):
     cfg["jobs_dir"] = str(tmp_path / "jobs")
     cfg["mock_mode"] = True
     cfg["mock_sleep"] = 0.005
-    cfg["music_dir"] = str(Path(__file__).resolve().parent.parent.parent / "assets" / "music")
+    # Copy the shipped tracks once so tests can use them without writing
+    # uploads (e.g. concert song.wav) into the repository's assets folder.
+    music_copy = TEST_DIR / "music"
+    if not music_copy.exists():
+        shutil.copytree(
+            Path(__file__).resolve().parent.parent.parent / "assets" / "music",
+            music_copy,
+            dirs_exist_ok=True,
+        )
+    cfg["music_dir"] = str(music_copy)
     monkeypatch.setattr("backend.config.load_config", lambda: dict(cfg))
     return tmp_path

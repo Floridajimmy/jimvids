@@ -17,3 +17,6 @@ auth_credentials.json
 .session_secret
 assets/branding/ref_*
 assets/branding/reference_photo.*
+
+# test-run artifacts (concert/short tests write here)
+assets/music/song.wav
