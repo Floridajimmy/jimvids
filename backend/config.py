@@ -47,8 +47,22 @@ DEFAULT_CONFIG: dict = {
     "ltx_scheduler": "normal",
     "vram_headroom_gb": 4.0,
 
-    # Renderer engine: "native_ltx" (verified CLI on this 3090) | "comfy" | "mock"
+    # Renderer engine: "native_ltx" (verified CLI on this 3090) | "comfy"
+    #                  | "minimax_h3" (open-weights MiniMax H3 via ComfyUI) | "mock"
     "render_engine": "native_ltx",
+    # MiniMax H3 (open weights, 33.1B) — local rendering through ComfyUI >= 0.30.
+    # VRAM: 8 GB works with the quantized build + system-RAM offload (slow),
+    # comfortable at 12-16 GB, full quality at 24 GB+.
+    # Files come from https://huggingface.co/Comfy-Org/MiniMax-H3 (~35 GB quantized).
+    "h3_unet": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",   # models/diffusion_models/
+    "h3_clip": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",       # models/text_encoders/
+    "h3_video_vae": "minimax_h3_video_vae_int8_convrot.safetensors", # models/vae/
+    "h3_audio_vae": "minimax_h3_audio_vae_fp32.safetensors",         # models/vae/
+    "h3_turbo": False,                      # 8-step turbo LoRA = much faster
+    "h3_lora": "minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors",  # models/loras/
+    "h3_steps": 20,                         # sampling steps without the turbo LoRA
+    # ETA estimate per clip for the H3 engine (seconds) — refined from real renders
+    "minimax_seconds_per_clip": 300.0,
     "native_ltx_python": os.getenv(
         "NATIVE_LTX_PYTHON",
         r"D:\AiVidHub-LTX25-verify\LTX-2\.venv\Scripts\python.exe",
@@ -177,6 +191,7 @@ def load_config() -> dict:
 ENV_MAP = {
     "comfyui_url": "COMFYUI_URL",
     "llm_api_base": "LLM_API_BASE",
+    "llm_api_key": "LLM_API_KEY",
     "llm_model": "LLM_MODEL",
     "elevenlabs_api_key": "ELEVENLABS_API_KEY",
     "elevenlabs_voice_id": "ELEVENLABS_VOICE_ID",

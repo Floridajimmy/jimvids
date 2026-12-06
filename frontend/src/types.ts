@@ -186,7 +186,8 @@ export interface Job {
   thumbnail_variations?: string[]
   chapters_text_path?: string | null
   voiceover_upload_path?: string | null
-  skip_intro_card?: boolean
+  is_sample?: boolean
+  sample_seconds?: number
 }
 
 export interface JobCreate {
@@ -212,6 +213,7 @@ export interface JobCreate {
   negative_prompt_custom?: string
   intro_prompt?: string
   intro_style?: string
+  skip_intro_card?: boolean
   is_sample?: boolean
   sample_seconds?: number
   original_song_url?: string
@@ -262,7 +264,15 @@ export interface LogEntry {
 
 export interface ConfigData {
   comfyui_url: string
-  render_engine?: 'native_ltx' | 'comfy'
+  render_engine?: 'native_ltx' | 'comfy' | 'minimax_h3'
+  h3_unet?: string
+  h3_clip?: string
+  h3_video_vae?: string
+  h3_audio_vae?: string
+  h3_turbo?: boolean
+  h3_lora?: string
+  h3_steps?: number
+  minimax_seconds_per_clip?: number
   llm_api_base: string
   llm_api_key?: string
   llm_api_key_masked?: string

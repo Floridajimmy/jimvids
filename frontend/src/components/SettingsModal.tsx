@@ -4,6 +4,14 @@ import { api, mediaUrl } from '../api'
 import { useToast } from './Toast'
 import type { ConfigData, VoiceItem } from '../types'
 
+// Bring-your-own-LLM presets. Every endpoint below is OpenAI-compatible, so
+// any self-hosted server (LM Studio, vLLM, llama.cpp) works — paste the base URL.
+const LLM_PRESETS = [
+  { name: 'Local Ollama', base: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:14b-instruct', key: 'ollama' },
+  { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', model: 'google/gemini-2.5-flash', key: '' },
+  { name: 'OpenAI', base: 'https://api.openai.com/v1', model: 'gpt-4o-mini', key: '' },
+]
+
 export default function SettingsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [cfg, setCfg] = useState<ConfigData | null>(null)
   const [voices, setVoices] = useState<VoiceItem[]>([])
@@ -64,6 +72,26 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
     }
   }
 
+  async function applyLlmPreset(p: (typeof LLM_PRESETS)[number]) {
+    setError('')
+    try {
+      const updated = await api.saveConfig({
+        ...cfg!,
+        llm_api_base: p.base,
+        llm_model: p.model,
+        llm_api_key: p.key,
+      })
+      setCfg(updated)
+      const ms = await api.llmModels().catch(() => [] as string[])
+      setModels(ms)
+      toast(`${p.name} preset applied — ${p.key ? 'ready' : 'paste your API key below'}`, 'ok')
+    } catch (e: any) {
+      const msg = e?.message || 'Preset failed'
+      setError(msg)
+      toast(msg, 'err')
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-panel rounded-3xl border border-white/10 max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
@@ -91,6 +119,7 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
               >
                 <option value="native_ltx">Native LTX 2.5 (verified installed & measured on this machine)</option>
                 <option value="comfy">ComfyUI (custom workflow mode)</option>
+                <option value="minimax_h3">MiniMax H3 — open weights, runs from 8 GB VRAM (ComfyUI 0.30+)</option>
               </select>
             </div>
             <div className="rounded-xl p-2.5 bg-panel2 border border-white/5 text-[11px] font-mono text-inkmuted space-y-1">
@@ -117,6 +146,50 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
                   onChange={(e) => set('comfyui_url', e.target.value)}
                   className="w-full mt-1 bg-panel2 border border-white/10 rounded-lg px-3 py-2 text-white font-mono"
                 />
+              </div>
+            )}
+            {cfg.render_engine === 'minimax_h3' && (
+              <div className="rounded-xl p-3 bg-panel2 border border-white/5 space-y-2">
+                <div>
+                  <label className="text-inkmuted">ComfyUI Server URL</label>
+                  <input
+                    value={cfg.comfyui_url}
+                    onChange={(e) => set('comfyui_url', e.target.value)}
+                    className="w-full mt-1 bg-panel2 border border-white/10 rounded-lg px-3 py-2 text-white font-mono"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-inkmuted">Diffusion model (models/diffusion_models)</label>
+                    <input
+                      value={cfg.h3_unet || ''}
+                      onChange={(e) => set('h3_unet', e.target.value)}
+                      className="w-full mt-1 bg-panel2 border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-inkmuted">Text encoder (models/text_encoders)</label>
+                    <input
+                      value={cfg.h3_clip || ''}
+                      onChange={(e) => set('h3_clip', e.target.value)}
+                      className="w-full mt-1 bg-panel2 border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-[11px]"
+                    />
+                  </div>
+                </div>
+                <label className="flex items-center gap-2 text-inkmuted">
+                  <input
+                    type="checkbox"
+                    checked={!!cfg.h3_turbo}
+                    onChange={(e) => set('h3_turbo', e.target.checked)}
+                    className="accent-neon"
+                  />
+                  Turbo mode — 8-step LoRA, about 2.5x faster (needs the minimax_h3_fl2v_turbo_8step LoRA)
+                </label>
+                <p className="text-[11px] text-inkmuted leading-relaxed">
+                  8 GB VRAM: works with the w6a8 / fp8_scaled weights plus system-RAM offload (slower).
+                  12-16 GB: int8_convrot build. 24 GB+: headroom for turbo mode and bigger resolutions.
+                  Models: huggingface.co/Comfy-Org/MiniMax-H3. H3 clips include native stereo audio.
+                </p>
               </div>
             )}
           </section>
@@ -163,18 +236,43 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
             </div>
           </section>
 
-          {/* LLM */}
+          {/* LLM — local or bring-your-own-key */}
           <section className="space-y-2">
-            <h4 className="font-mono text-inkmuted uppercase tracking-wider text-[11px]">Local LLM (Qwen)</h4>
+            <h4 className="font-mono text-inkmuted uppercase tracking-wider text-[11px]">LLM (scripts) — local or bring your own key</h4>
+            <div className="flex flex-wrap gap-2">
+              {LLM_PRESETS.map((p) => (
+                <button
+                  key={p.name}
+                  onClick={() => applyLlmPreset(p)}
+                  className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
+                    cfg.llm_api_base === p.base
+                      ? 'border-neon/60 bg-neon/10 text-white'
+                      : 'border-white/10 text-inkmuted hover:text-white hover:border-white/25'
+                  }`}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
             <div>
               <label className="text-inkmuted">OpenAI-compatible API base</label>
               <input
                 value={cfg.llm_api_base}
                 onChange={(e) => set('llm_api_base', e.target.value)}
+                placeholder="http://127.0.0.1:11434/v1 or https://openrouter.ai/api/v1"
                 className="w-full mt-1 bg-panel2 border border-white/10 rounded-lg px-3 py-2 text-white font-mono"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-inkmuted">API key {cfg.llm_api_key_masked ? `(${cfg.llm_api_key_masked})` : ''}</label>
+                <input
+                  type="password"
+                  onChange={(e) => set('llm_api_key', e.target.value)}
+                  placeholder={cfg.llm_api_key ? '••••••••' : 'sk-or-… / your own key'}
+                  className="w-full mt-1 bg-panel2 border border-white/10 rounded-lg px-3 py-2 text-white font-mono"
+                />
+              </div>
               <div>
                 <label className="text-inkmuted">Model name</label>
                 <input
@@ -183,29 +281,33 @@ export default function SettingsModal({ open, onClose }: { open: boolean; onClos
                   className="w-full mt-1 bg-panel2 border border-white/10 rounded-lg px-3 py-2 text-white font-mono"
                 />
               </div>
-              <div>
-                <label className="text-inkmuted">Installed models (pick)</label>
-                <select
-                  value={models.includes(cfg.llm_model) ? cfg.llm_model : ''}
-                  onChange={(e) => {
-                    const m = e.target.value
-                    if (!m) return
-                    set('llm_model', m)
-                    api.saveConfig({ ...cfg, llm_model: m })
-                      .then((cc) => { setCfg(cc); toast('LLM model saved', 'ok') })
-                      .catch((err) => toast('Save failed: ' + (err?.message || ''), 'err'))
-                  }}
-                  className="w-full mt-1 bg-panel2 border border-white/10 rounded-lg px-3 py-2 text-white font-mono"
-                >
-                  <option value="">{models.length ? 'choose installed model…' : 'no endpoint'}</option>
-                  {models.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </div>
             </div>
+            <div>
+              <label className="text-inkmuted">Models at this endpoint (pick)</label>
+              <select
+                value={models.includes(cfg.llm_model) ? cfg.llm_model : ''}
+                onChange={(e) => {
+                  const m = e.target.value
+                  if (!m) return
+                  set('llm_model', m)
+                  api.saveConfig({ ...cfg, llm_model: m })
+                    .then((cc) => { setCfg(cc); toast('LLM model saved', 'ok') })
+                    .catch((err) => toast('Save failed: ' + (err?.message || ''), 'err'))
+                }}
+                className="w-full mt-1 bg-panel2 border border-white/10 rounded-lg px-3 py-2 text-white font-mono text-xs"
+              >
+                <option value="">{models.length ? 'choose a model…' : 'no endpoint reachable'}</option>
+                {models.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="text-[11px] text-inkmuted leading-relaxed">
+              Any OpenAI-compatible endpoint works: local Ollama / LM Studio / vLLM, or a cloud key you own
+              (OpenRouter, OpenAI, …). Your key stays on this machine in <span className="font-mono">jimvids_config.json</span> and <span className="font-mono">.env</span> — it is only ever sent to the endpoint above.
+            </p>
           </section>
 
           {/* ElevenLabs */}

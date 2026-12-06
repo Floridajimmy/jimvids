@@ -612,6 +612,8 @@ def get_config():
     cfg["elevenlabs_api_key_masked"] = (k[:4] + "…" + k[-4:]) if len(k) > 8 else ("set" if k else "")
     k2 = cfg.get("runpod_api_key", "")
     cfg["runpod_api_key_masked"] = (k2[:4] + "…" + k2[-4:]) if len(k2) > 8 else ("set" if k2 else "")
+    k3 = cfg.get("llm_api_key", "")
+    cfg["llm_api_key_masked"] = (k3[:4] + "…" + k3[-4:]) if len(k3) > 8 else ("set" if k3 else "")
     return cfg
 
 
@@ -993,4 +995,3 @@ else:
             {"name": "JimVids API", "version": "0.3.0", "docs": "/docs", "frontend": "run `npm run dev` or `npm run build`"},
             status_code=200,
         )
-

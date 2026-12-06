@@ -32,13 +32,14 @@ Everything is orchestrated from a creative-studio-style dark dashboard — no se
 
 | Component | Required | Notes |
 |---|---|---|
-| GPU | NVIDIA RTX 3090 (24GB) or similar | Ampere+ recommended |
+| GPU (LTX 2.5 engine) | NVIDIA RTX 3090 (24GB) or similar | Ampere+ recommended |
+| GPU (MiniMax H3 engine) | 8 GB VRAM works, 12–16 GB comfortable, 24 GB+ full quality | H3 is open weights; the quantized build offloads to system RAM, so 8 GB cards render slower but do render |
 | OS | Windows 10/11 or Linux | both fully supported |
 | Python | 3.11 – 3.12 | 3.12 recommended |
 | FFmpeg | 6.x on `PATH` | `winget install Gyan.FFmpeg` / `apt install ffmpeg` |
-| ComfyUI | 0.2+ | already installed and running per your setup |
+| ComfyUI | 0.2+ (0.30.0+ for MiniMax H3) | already installed and running per your setup |
 | LTX 2.5 models | installed in ComfyUI | see [WORKFLOW_SETUP.md](WORKFLOW_SETUP.md) |
-| Local LLM | Ollama / LM Studio / vLLM | any OpenAI-compatible Qwen server |
+| LLM for scripts | Local Ollama / LM Studio / vLLM **or** your own API key | any OpenAI-compatible server — OpenRouter, OpenAI, etc. |
 | ElevenLabs | API key | free tier works; subscription recommended |
 
 > **No GPU at the moment?** JimVids includes a first-class **mock/simulation mode** that generates real MP4/MP3/SRT/PNG assets without any GPU or API keys, so you can test the full UI flow immediately.
@@ -80,6 +81,7 @@ Edit `.env`:
 ```env
 COMFYUI_URL=http://127.0.0.1:8188
 LLM_API_BASE=http://127.0.0.1:11434/v1
+LLM_API_KEY=ollama
 LLM_MODEL=qwen2.5:14b-instruct
 ELEVENLABS_API_KEY=your_key_here
 ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM
@@ -95,6 +97,7 @@ ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM
   ollama run qwen2.5:14b-instruct
   ```
 
+**No local LLM? Bring your own key.** Any OpenAI-compatible endpoint works — paste it in
 **3. Launch JimVids:**
 
 ```bash
@@ -120,6 +123,42 @@ Open **http://127.0.0.1:8000** in your browser. API docs live at **http://127.0.
 
 ---
 
+## Render engines — pick your GPU budget
+
+Settings → **Render Engine** chooses how scene clips are generated:
+
+| Engine | GPU | Notes |
+|---|---|---|
+| `native_ltx` | 24 GB (RTX 3090 class) | LTX 2.5 via the bundled CLI — the measured, verified path |
+| `minimax_h3` | **8 GB works**, 12–16 GB comfortable, 24 GB+ full quality | Open-weights MiniMax H3 (33.1B) through ComfyUI, **native stereo audio per clip** |
+| `comfy` | your ComfyUI, your workflow | bring-your-own graph |
+| `mock` | none | simulation mode for testing the full flow |
+
+### MiniMax H3 setup (the low-VRAM option)
+
+1. Update ComfyUI to **0.30.0+** (H3 shipped with day-0 support) and start it.
+2. Download the quantized set from [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3) (~35 GB) into the matching folders:
+
+   ```
+   models/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors
+   models/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors
+   models/vae/minimax_h3_video_vae_int8_convrot.safetensors
+   models/vae/minimax_h3_audio_vae_fp32.safetensors
+   ```
+
+3. Settings → Render Engine → **MiniMax H3**. Preflight verifies the node and the file names.
+4. Optional: enable **Turbo mode** and add the 8-step LoRA
+   `models/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors` (~2.5× faster).
+
+**VRAM tiers (honest numbers).** ComfyUI's H3 support prunes the model to ~42.5 GB (from 123.6 GB) with
+int8 convolution quantization and dynamic VRAM offloading, so **8 GB cards do run it** — using the
+`…w6a8` (16 GB) or `…fp8_scaled` (21 GB) weights with offload to system RAM, at lower speed.
+12–16 GB handles the `int8_convrot` build comfortably; 24 GB+ leaves headroom for turbo LoRA and
+larger canvases. Expect slow clips on 8 GB — that is the floor, not the sweet spot. If you have no
+GPU at all, keep the `mock` engine or use LTX on a rented card via RunPod.
+
+---
+
 ## Pipeline (11 stages)
 
 ```
@@ -131,7 +170,7 @@ Open **http://127.0.0.1:8000** in your browser. API docs live at **http://127.0.
      ↓
 [4. Character]  Reusable Character Anchor Image generated/loaded + style preset saved
      ↓
-[5. Visuals]    ComfyUI + LTX 2.5 I2V clips (<=12s, GPU clear between renders)
+[5. Visuals]    LTX 2.5 or MiniMax H3 clips (<=12s, GPU clear between renders, H3 adds native audio)
      ↓
 [6. Review]     Clips synced to audio with "Reroll this clip" per scene
      ↓

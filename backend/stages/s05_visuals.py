@@ -132,6 +132,9 @@ async def render_scene_video(job: Job, sc: Scene, ctx: StageContext, preset: Any
 
     # Native LTX-2.5 CLI (verified command on this machine)
     engine = cfg.get("render_engine", "native_ltx")
+    # MiniMax H3 (open weights, runs locally in ComfyUI >= 0.30)
+    if engine == "minimax_h3":
+        return await _render_minimax_h3(job, sc, ctx, full_prompt, out_video, length_frames, fps, target_secs)
     if engine == "native_ltx" and ltx_available()["available"]:
         return await _render_native(job, sc, ctx, full_prompt, out_video, resolution, length_frames, fps)
 
@@ -298,6 +301,84 @@ async def _render_comfy(job, sc, ctx, preset, full_prompt, out_video, length_fra
     outs = ctx.comfy.extract_outputs(hist)
     if not outs:
         raise RuntimeError("No video output produced by ComfyUI workflow")
+    fn, sub, typ = outs[0]
+    await ctx.comfy.download_output(fn, sub, typ, dest=out_video)
+    from backend.ffmpeg_utils import ensure_mp4
+    return ensure_mp4(out_video)
+
+
+def _snap32(v: int) -> int:
+    """H3 canvas inputs are multiples of 32."""
+    return max(32, int(round(v / 32.0)) * 32)
+
+
+async def _render_minimax_h3(job, sc, ctx, full_prompt, out_video, length_frames, fps, target_secs) -> Path:
+    """Local MiniMax H3 render (open weights, 33.1B) through ComfyUI.
+
+    Produces video with native stereo audio. Needs ComfyUI >= 0.30.0 and the
+    Comfy-Org/MiniMax-H3 model files; works from 8 GB VRAM with the quantized
+    weights + system-RAM offload (slow), comfortable at 12-16 GB.
+    """
+    cfg = ctx.cfg
+    start_img = (sc.start_image_path if sc.start_image_path and Path(sc.start_image_path).exists() else None) or (
+        job.character_anchor_path if job.character_anchor_path and Path(job.character_anchor_path).exists() else None
+    )
+    tmpl = json.loads((WORKFLOWS_DIR / ("minimax_h3_i2v.json" if start_img else "minimax_h3_t2v.json")).read_text(encoding="utf-8"))
+    uploaded_name = None
+    if start_img:
+        uploaded_name = await ctx.comfy.upload_image(Path(start_img))
+
+    turbo = bool(cfg.get("h3_turbo"))
+    params = {
+        "PROMPT": full_prompt,
+        "WIDTH": _snap32(cfg.get("video_width", 1280)),
+        "HEIGHT": _snap32(cfg.get("video_height", 720)),
+        "LENGTH": int(length_frames),          # H3 snaps to its 17k+5 frame grid
+        "SEED": sc.id * 101,
+        "STEPS": 8 if turbo else int(cfg.get("h3_steps", 20)),
+        "FRAME_RATE": fps,
+        "FILENAME_PREFIX": f"jimvids_{job.id}_sc{sc.id:03d}",
+        "UNET_NAME": cfg.get("h3_unet"),
+        "CLIP_NAME": cfg.get("h3_clip"),
+        "VIDEO_VAE": cfg.get("h3_video_vae"),
+        "AUDIO_VAE": cfg.get("h3_audio_vae"),
+    }
+    if uploaded_name:
+        params["IMAGE"] = uploaded_name
+    wf = inject_template_params(tmpl, params)
+    if turbo:  # route model through the turbo LoRA
+        wf["16"] = {
+            "class_type": "LoraLoaderModelOnly",
+            "inputs": {"lora_name": cfg.get("h3_lora"), "strength_model": 1.0, "model": ["1", 0]},
+            "_meta": {"title": "MiniMax H3 turbo LoRA"},
+        }
+        wf["9"]["inputs"]["model"] = ["16", 0]
+        wf["10"]["inputs"]["model"] = ["16", 0]
+
+    total_scenes = len(job.scenes)
+    per_clip = float(cfg.get("minimax_seconds_per_clip", 300.0))
+
+    async def _progress(pct: float) -> None:
+        rem_clip = per_clip * max(0.0, 1.0 - pct / 100.0)
+        rem_scenes = max(0, total_scenes - sc.id)
+        total_eta = rem_clip + rem_scenes * per_clip
+        job.eta.scene_current = sc.id
+        job.eta.scene_total = total_scenes
+        job.eta.scene_eta_seconds = rem_clip
+        job.eta.total_eta_seconds = total_eta
+        fin = datetime.now(UTC) + timedelta(seconds=total_eta)
+        job.eta.finishes_at = fin.strftime("%b %d, %H:%M UTC")
+        job.eta.speed_label = f"~{_format_seconds(per_clip)} per clip (MiniMax H3)"
+        ctx.set_stage("visuals", f"Scene {sc.id}/{total_scenes} · H3 {_format_seconds(rem_clip)} left · total ~{_format_seconds(total_eta)} · finish {job.eta.finishes_at}")
+        ctx.report_progress(5 + 90 * ((sc.id - 1 + pct / 100.0) / total_scenes))
+
+    client_id = f"jimvids-h3-sc-{sc.id}"
+    async with GPUWorkload(f"MiniMax H3 Scene {sc.id}", auto_unload=True):
+        pid = await ctx.comfy.queue_prompt(wf, client_id=client_id)
+        hist = await ctx.comfy.wait_prompt(pid, client_id=client_id, progress_cb=_progress)
+    outs = ctx.comfy.extract_outputs(hist)
+    if not outs:
+        raise RuntimeError("No video output produced by the MiniMax H3 workflow")
     fn, sub, typ = outs[0]
     await ctx.comfy.download_output(fn, sub, typ, dest=out_video)
     from backend.ffmpeg_utils import ensure_mp4

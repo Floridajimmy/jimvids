@@ -66,16 +66,54 @@ async def run_preflight() -> dict[str, Any]:
     # 2. ComfyUI reachability
     comfy = ComfyClient()
     ok, msg = await comfy.is_reachable()
-    # ComfyUI is only required when chosen as the render engine
-    comfy_required = cfg.get("render_engine") == "comfyui"
+    # ComfyUI is required for the "comfy" and "minimax_h3" render engines
+    engine = cfg.get("render_engine", "native_ltx")
+    comfy_required = engine in ("comfy", "minimax_h3")
     checks.append({
         "id": "comfyui_reachable",
         "name": "ComfyUI reachable",
         "ok": ok or not comfy_required,
         "status": "ok" if ok or not comfy_required else "warn",
-        "message": msg if ok else f"Cannot connect to {cfg['comfyui_url']} (not needed — native LTX 2.5 is the selected engine).",
-        "hint": "Start ComfyUI only if you want to use the ComfyUI render path.",
+        "message": msg if ok else f"Cannot connect to {cfg['comfyui_url']}"
+                   + ("" if comfy_required else " (not needed — native LTX 2.5 is the selected engine)."),
+        "hint": "Start ComfyUI for the ComfyUI / MiniMax H3 render paths.",
     })
+
+    # 2b. MiniMax H3 readiness (node support + expected model files)
+    if engine == "minimax_h3":
+        if ok:
+            try:
+                info = await comfy.get_object_info()
+                has_node = "MiniMaxH3ImageToVideo" in info
+            except Exception:
+                has_node = False
+            checks.append({
+                "id": "minimax_h3_nodes",
+                "name": "MiniMax H3 nodes (ComfyUI 0.30.0+)",
+                "ok": has_node,
+                "status": "ok" if has_node else "warn",
+                "message": "MiniMaxH3ImageToVideo node available."
+                           if has_node else "H3 nodes not found — update ComfyUI to 0.30.0+.",
+                "hint": "git pull in your ComfyUI folder, then restart it.",
+            })
+            checks.append({
+                "id": "minimax_h3_models",
+                "name": "MiniMax H3 model files",
+                "ok": True,
+                "status": "warn",
+                "message": f"Expecting {cfg.get('h3_unet')}, {cfg.get('h3_clip')}, "
+                           f"{cfg.get('h3_video_vae')}, {cfg.get('h3_audio_vae')} in models/.",
+                "hint": "Download from huggingface.co/Comfy-Org/MiniMax-H3 (~35 GB quantized set).",
+            })
+        else:
+            checks.append({
+                "id": "minimax_h3_nodes",
+                "name": "MiniMax H3 readiness",
+                "ok": False,
+                "status": "warn",
+                "message": "Cannot verify H3 support — ComfyUI is offline.",
+                "hint": "Start ComfyUI to render with MiniMax H3.",
+            })
 
     # 3. Local Qwen LLM
     llm = LLMClient()
