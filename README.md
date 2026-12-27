@@ -51,7 +51,7 @@ Everything is orchestrated from a creative-studio-style dark dashboard — no se
 ### Windows (PowerShell)
 
 ```powershell
-git clone <this-repo> jimvids
+git clone https://github.com/Floridajimmy/jimvids.git jimvids
 cd jimvids
 powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```
@@ -59,7 +59,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ### Linux / macOS
 
 ```bash
-git clone <this-repo> jimvids
+git clone https://github.com/Floridajimmy/jimvids.git jimvids
 cd jimvids
 ./scripts/install.sh
 ```
